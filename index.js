@@ -1376,9 +1376,17 @@
 
     async function deleteChatTurn(turn) {
 
+        // Turns are virtualized: off-screen turns render no content (and no
+        // options button) until scrolled near the viewport.
+        turn.scrollIntoView({
+            block: 'center'
+        });
+
         const optionsButton =
-            turn.querySelector(
-                'button[aria-label="Open options"]'
+            await waitFor(() =>
+                turn.querySelector(
+                    'ms-chat-turn-options button'
+                )
             );
 
         if (!optionsButton) {
@@ -1387,6 +1395,8 @@
 
         optionsButton.click();
 
+        // Match the "delete" icon ligature rather than the label, which is
+        // localized (e.g. "删除").
         const deleteItem =
             await waitFor(() =>
                 [
@@ -1394,7 +1404,16 @@
                         '.cdk-overlay-container [role="menuitem"]'
                     )
                 ].find((item) =>
-                    item.textContent.includes('Delete')
+                    [
+                        ...item.querySelectorAll(
+                            '.material-symbols-outlined, mat-icon'
+                        )
+                    ].some((icon) =>
+                        icon.textContent.trim() === 'delete'
+                    ) ||
+                    /^\s*(delete\s+)?(delete|删除)\s*$/i.test(
+                        item.textContent
+                    )
                 )
             );
 
